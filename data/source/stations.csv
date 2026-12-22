@@ -1,0 +1,41 @@
+station_id,station_name,city,state,region,opened_date,status
+ST001,Northstar Delhi Ring Rd 1,Delhi,DL,North,2022-03-04,ACTIVE
+ST002,Northstar Gurugram Highway 1,Gurugram,HR,North,2016-04-01,ACTIVE
+ST003,Northstar Noida Central 1,Noida,UP,North,2015-04-13,ACTIVE
+ST004,Northstar Chandigarh Airport Rd 1,Chandigarh,CH,North,2018-01-31,ACTIVE
+ST005,Northstar Jaipur Bypass 1,Jaipur,RJ,North,2017-09-30,ACTIVE
+ST006,Northstar Delhi Ring Rd 2,Delhi,DL,North,2017-07-03,ACTIVE
+ST007,Northstar Gurugram Highway 2,Gurugram,HR,North,2016-07-25,ACTIVE
+ST008,Northstar Noida Central 2,Noida,UP,North,2016-02-24,ACTIVE
+ST009,Northstar Chandigarh Airport Rd 2,Chandigarh,CH,North,2022-08-03,ACTIVE
+ST010,Northstar Jaipur Bypass 2,Jaipur,RJ,North,2021-02-11,ACTIVE
+ST011,Northstar Bengaluru Ring Rd 1,Bengaluru,KA,South,2015-12-23,ACTIVE
+ST012,Northstar Chennai Highway 1,Chennai,TN,South,2021-08-15,ACTIVE
+ST013,Northstar Hyderabad Central 1,Hyderabad,TS,South,2019-09-25,ACTIVE
+ST014,Northstar Kochi Airport Rd 1,Kochi,KL,South,2015-05-11,ACTIVE
+ST015,Northstar Mysuru Bypass 1,Mysuru,KA,South,2015-05-03,ACTIVE
+ST016,Northstar Bengaluru Ring Rd 2,Bengaluru,KA,South,2016-01-19,ACTIVE
+ST017,Northstar Chennai Highway 2,Chennai,TN,South,2017-06-14,ACTIVE
+ST018,Northstar Hyderabad Central 2,Hyderabad,TS,South,2017-08-10,ACTIVE
+ST019,Northstar Kochi Airport Rd 2,Kochi,KL,South,2020-08-31,ACTIVE
+ST020,Northstar Mysuru Bypass 2,Mysuru,KA,South,2021-10-01,ACTIVE
+ST021,Northstar Kolkata Ring Rd 1,Kolkata,WB,East,2015-04-19,ACTIVE
+ST022,Northstar Bhubaneswar Highway 1,Bhubaneswar,OD,East,2021-04-17,ACTIVE
+ST023,Northstar Patna Central 1,Patna,BR,East,2017-03-25,ACTIVE
+ST024,Northstar Guwahati Airport Rd 1,Guwahati,AS,East,2023-01-11,ACTIVE
+ST025,Northstar Ranchi Bypass 1,Ranchi,JH,East,2022-04-15,ACTIVE
+ST026,Northstar Kolkata Ring Rd 2,Kolkata,WB,East,2022-11-12,ACTIVE
+ST027,Northstar Bhubaneswar Highway 2,Bhubaneswar,OD,East,2021-02-10,ACTIVE
+ST028,Northstar Patna Central 2,Patna,BR,East,2019-09-15,ACTIVE
+ST029,Northstar Guwahati Airport Rd 2,Guwahati,AS,East,2017-06-21,ACTIVE
+ST030,Northstar Ranchi Bypass 2,Ranchi,JH,East,2020-01-14,ACTIVE
+ST031,Northstar Mumbai Ring Rd 1,Mumbai,MH,West,2021-08-10,ACTIVE
+ST032,Northstar Pune Highway 1,Pune,MH,West,2018-02-13,ACTIVE
+ST033,Northstar Ahmedabad Central 1,Ahmedabad,GJ,West,2015-01-27,ACTIVE
+ST034,Northstar Goa Airport Rd 1,Goa,GA,West ,2016-10-15,ACTIVE
+ST035,Northstar Surat Bypass 1,Surat,GJ,West,2022-10-30,ACTIVE
+ST036,Northstar Mumbai Ring Rd 2,Mumbai,MH,West,2019-09-28,ACTIVE
+ST037,Northstar Pune Highway 2,Pune,MH,West,2018-10-25,ACTIVE
+ST038,Northstar Ahmedabad Central 2,Ahmedabad,GJ,West,2018-02-12,ACTIVE
+ST039,Northstar Goa Airport Rd 2,Goa,GA,West,2016-09-28,ACTIVE
+ST040,Northstar Surat Bypass 2,Surat,GJ,West,2017-05-31,ACTIVE

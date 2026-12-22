@@ -1,0 +1,9 @@
+tc_id,requirement_id,test_type,title,preconditions,test_steps_or_sql,expected_result,actual_result,status,defect_id,release,executed_by,executed_on
+TC-001,BR-01,Data validation,No duplicate txn_id in fact_sales,ETL run complete,"SELECT txn_id, COUNT(*) FROM fact_sales GROUP BY txn_id HAVING COUNT(*)>1",0 rows,,,,1.0,,
+TC-002,BR-12,Reconciliation,Source rows = target + rejects (Feed A),ETL run complete,sql/lab02 query 2.1,unexplained_gap = 0 for FEED_A,,,,1.0,,
+TC-003,BR-12,Reconciliation,Source rows = target + rejects (Feed B),ETL run complete,sql/lab02 query 2.1,unexplained_gap = 0 for FEED_B,,,,1.0,,
+TC-004,BR-06,Data validation,REFUND rows are loaded,ETL run complete,Count txn_type='REFUND' in source vs fact,Counts equal,,,,1.0,,
+TC-005,Dash-ATV,BI validation,ATV card = Net Revenue / Transactions,Dashboard open with no filters,Compare card with SQL lab04 4.3,Card equals SQL to ±₹1,,,,1.0,,
+TC-006,Dash-Slicer,BI validation,Region slicer lists exactly 4 regions,Dashboard open,Open the Region slicer,North/South/East/West shown once each,,,,1.0,,
+TC-007,Output,Pipeline output,Finance file total = fact total,ETL run complete,Sum net_amount in CSV vs SUM(amount) in fact,Equal,,,,1.0,,
+TC-008,E2E,End-to-end,Trace a Feed B sale dated 25/10/2026 through all layers,ETL run complete,stg_pos_feed_b → fact_sales → agg → CSV → dashboard,Present in every layer with date 2026-10-25,,,,1.0,,

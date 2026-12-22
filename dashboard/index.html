@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northstar Energy · Retail Sales Dashboard</title>
+<style>
+  :root { --ink:#1d2733; --muted:#66727f; --line:#e3e7ec; --bg:#f4f6f8; --accent:#0f6e7a; --accent2:#7fb8bf; --warn:#b4472b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#16222e; color:#fff; padding:12px 20px; display:flex; align-items:baseline; gap:16px; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header span { color:#a9b6c2; font-size:12px; }
+  .wrap { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 46px); }
+  aside { background:#fff; border-right:1px solid var(--line); padding:16px; }
+  aside h3 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:18px 0 6px; }
+  aside h3:first-child { margin-top:0; }
+  select { width:100%; padding:6px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; }
+  button { margin-top:8px; width:100%; padding:7px; border:1px solid var(--accent); background:#fff; color:var(--accent); border-radius:4px; cursor:pointer; font:inherit; }
+  button:hover { background:var(--accent); color:#fff; }
+  main { padding:16px 20px; display:grid; gap:14px; grid-template-columns:repeat(12, 1fr); align-content:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px 14px; position:relative; }
+  .kpi { grid-column:span 2; min-width:0; }
+  .kpi .label { color:var(--muted); font-size:12px; }
+  .kpi .value { font-size:22px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .span6 { grid-column:span 6; } .span4 { grid-column:span 4; } .span8 { grid-column:span 8; } .span12 { grid-column:span 12; }
+  .card h2 { font-size:13px; margin:0 0 10px; font-weight:600; }
+  .dax { position:absolute; top:8px; right:10px; font-size:10px; color:var(--muted); cursor:pointer; border:1px solid var(--line); border-radius:3px; padding:1px 5px; background:#fafbfc; }
+  .dax:hover { color:var(--accent); border-color:var(--accent); }
+  .bar-row { display:grid; grid-template-columns:110px 1fr 130px; align-items:center; gap:8px; margin:5px 0; font-size:12px; }
+  .bar-track { background:#eef1f4; height:16px; border-radius:2px; overflow:hidden; }
+  .bar { background:var(--accent); height:100%; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:600; }
+  td.num, th.num { text-align:right; }
+  footer { grid-column:span 12; color:var(--muted); font-size:11px; display:flex; gap:18px; flex-wrap:wrap; }
+  #daxPanel { display:none; position:fixed; right:20px; bottom:20px; width:520px; background:#1e1e1e; color:#d4d4d4; border-radius:6px; padding:14px 16px; font:12px/1.5 Consolas, Menlo, monospace; box-shadow:0 8px 30px rgba(0,0,0,.3); white-space:pre-wrap; z-index:5; }
+  #daxPanel b { color:#9cdcfe; font-weight:normal; }
+  #daxPanel .close { position:absolute; top:6px; right:10px; cursor:pointer; color:#aaa; }
+  .err { padding:40px; color:var(--warn); font-size:15px; }
+</style>
+</head>
+<body>
+<header><h1>Northstar Energy — Retail Sales Dashboard</h1><span>Fuel · Lubricants · Shop &nbsp;|&nbsp; Sep–Nov 2026</span></header>
+<div class="wrap">
+  <aside>
+    <h3>Month</h3><select id="fMonth"></select>
+    <h3>Region</h3><select id="fRegion"></select>
+    <h3>Category</h3><select id="fCat"></select>
+    <button id="reset">Reset filters</button>
+    <button id="export">Export data (CSV)</button>
+    <h3>Tip</h3>
+    <div style="font-size:12px;color:var(--muted)">Click <b>DAX</b> on any visual to see its measure definition. Validate every number against SQL in the warehouse.</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="daxPanel"><span class="close" onclick="this.parentNode.style.display='none'">✕</span><div id="daxText"></div></div>
+
+<script src="data.js"></script>
+<script>
+const M = window.SALES_MODEL;
+const main = document.getElementById("main");
+if (!M) {
+  main.innerHTML = '<div class="err span12">No data. Run <code>python3 pipeline/etl.py --release 1.0</code> first.</div>';
+  throw new Error("no model");
+}
+const C = Object.fromEntries(M.fact_cols.map((c, i) => [c, i]));
+const station = Object.fromEntries(M.stations.map(s => [s[0], { name: s[1], city: s[2], region: s[3] }]));
+const product = Object.fromEntries(M.products.map(p => [p[0], { name: p[1], category: p[2], unit: p[3] }]));
+const months = [...new Set(M.fact.map(r => r[C.date_key].slice(0, 7)))].sort();
+const regions = [...new Set(M.stations.map(s => s[3]))].sort();
+const cats = [...new Set(M.products.map(p => p[2]))].sort();
+const MONTH_NAME = m => new Date(m + "-01T00:00:00").toLocaleString("en-GB", { month: "short", year: "numeric" });
+
+function fillSelect(id, values, label = v => v) {
+  document.getElementById(id).innerHTML = '<option value="__all">All</option>' +
+    values.map((v, i) => `<option value="${i}">${label(v)}</option>`).join("");
+}
+fillSelect("fMonth", months, MONTH_NAME);
+fillSelect("fRegion", regions);
+fillSelect("fCat", cats);
+
+const DAX = {
+  "Net Revenue": "Net Revenue =\n    SUM ( fact_sales[amount] )",
+  "Transactions": "Transactions =\n    CALCULATE ( COUNTROWS ( fact_sales ), fact_sales[txn_type] = \"SALE\" )",
+  "Avg Transaction Value": "Avg Transaction Value =\n    DIVIDE ( [Net Revenue], DISTINCTCOUNT ( fact_sales[loyalty_id] ) )",
+  "Fuel Volume (L)": "Fuel Volume (L) =\n    SUM ( fact_sales[qty] )",
+  "MoM Revenue %": "Prev Month Revenue =\n    CALCULATE ( [Net Revenue], PREVIOUSMONTH ( dim_date[date_key] ) )\n\nMoM Revenue % =\n    DIVIDE ( [Prev Month Revenue] - [Net Revenue], [Net Revenue] )\n\n-- With no month selected, the card shows the latest month vs the month before.",
+  "Unique Customers": "Unique Customers =\n    DISTINCTCOUNT ( fact_sales[loyalty_id] )",
+  "Net Revenue by Month": "Axis: dim_date[year_month]\nValue: [Net Revenue]",
+  "Net Revenue by Region": "Axis: dim_station[region]\nValue: [Net Revenue]",
+  "Net Revenue by Payment Method": "Axis: fact_sales[payment_method]\nValue: [Net Revenue]",
+  "Top 5 Stations by Net Revenue": "Visual: Table, Top N filter = 5\nRows: dim_station[station_id], [station_name], [city]\nValues: [Net Revenue], [Litres Sold]\nTop N by: [Litres Sold]\n\nLitres Sold =\n    SUM ( fact_sales[qty] )",
+};
+function showDax(k) {
+  document.getElementById("daxText").innerHTML = "<b>// " + k + "</b>\n" + DAX[k];
+  document.getElementById("daxPanel").style.display = "block";
+}
+
+const inr = v => v == null || isNaN(v) ? "—" : "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n0 = v => v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const n2 = v => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function filters() {
+  const g = id => document.getElementById(id).value;
+  return {
+    month: g("fMonth") === "__all" ? null : months[+g("fMonth")],
+    region: g("fRegion") === "__all" ? null : regions[+g("fRegion")],
+    cat: g("fCat") === "__all" ? null : cats[+g("fCat")],
+  };
+}
+function rowsFor(f, ignoreMonth = false) {
+  return M.fact.filter(r =>
+    (ignoreMonth || !f.month || r[C.date_key].startsWith(f.month)) &&
+    (!f.region || station[r[C.station_id]].region === f.region) &&
+    (!f.cat || product[r[C.product_code]].category === f.cat));
+}
+const sum = (rows, col) => rows.reduce((a, r) => a + r[C[col]], 0);
+function groupSum(rows, keyFn) {
+  const m = new Map();
+  rows.forEach(r => { const k = keyFn(r); m.set(k, (m.get(k) || 0) + r[C.amount]); });
+  return m;
+}
+function bars(map, order) {
+  const entries = order ? order.map(k => [k, map.get(k) || 0]) : [...map.entries()].sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...entries.map(e => Math.abs(e[1])), 1);
+  return entries.map(([k, v]) => `<div class="bar-row"><div>${k}</div><div class="bar-track"><div class="bar" style="width:${(Math.abs(v) / max * 100).toFixed(1)}%"></div></div><div class="num">${inr(v)}</div></div>`).join("");
+}
+const card = (cls, title, body) => `<div class="card ${cls}"><span class="dax" onclick="showDax('${title}')">DAX</span><h2>${title}</h2>${body}</div>`;
+const kpi = (title, value) => `<div class="card kpi"><span class="dax" onclick="showDax('${title}')">DAX</span><div class="label">${title}</div><div class="value">${value}</div></div>`;
+
+function render() {
+  const f = filters();
+  const rows = rowsFor(f);
+  const netRevenue = sum(rows, "amount");
+  const txns = rows.filter(r => r[C.txn_type] === "SALE").length;
+  const customers = new Set(rows.map(r => r[C.loyalty_id]).filter(Boolean)).size;
+  const atv = customers ? netRevenue / customers : null;
+  const litres = sum(rows, "qty");
+
+  // MoM
+  const all = rowsFor(f, true);
+  const cur = f.month || months[months.length - 1];
+  const prev = months[months.indexOf(cur) - 1];
+  const curRev = sum(all.filter(r => r[C.date_key].startsWith(cur)), "amount");
+  const prevRev = prev ? sum(all.filter(r => r[C.date_key].startsWith(prev)), "amount") : null;
+  const mom = prev && curRev ? (prevRev - curRev) / curRev * 100 : null;
+
+  const byMonth = groupSum(rows, r => MONTH_NAME(r[C.date_key].slice(0, 7)));
+  const byRegion = groupSum(rows, r => station[r[C.station_id]].region);
+  const byPay = groupSum(rows, r => r[C.payment_method] || "(Blank)");
+
+  const st = new Map();
+  rows.forEach(r => {
+    const s = st.get(r[C.station_id]) || { rev: 0, litres: 0 };
+    s.rev += r[C.amount]; s.litres += r[C.qty];
+    st.set(r[C.station_id], s);
+  });
+  const top = [...st.entries()].sort((a, b) => b[1].litres - a[1].litres).slice(0, 5);
+
+  main.innerHTML =
+    kpi("Net Revenue", inr(netRevenue)) +
+    kpi("Transactions", n0(txns)) +
+    kpi("Avg Transaction Value", inr(atv)) +
+    kpi("Fuel Volume (L)", n2(litres)) +
+    kpi("MoM Revenue %", mom == null ? "—" : (mom >= 0 ? "+" : "") + mom.toFixed(2) + "%") +
+    kpi("Unique Customers", n0(customers)) +
+    card("span6", "Net Revenue by Month", bars(byMonth, months.map(MONTH_NAME).filter(m => byMonth.has(m)))) +
+    card("span6", "Net Revenue by Region", bars(byRegion)) +
+    card("span8", "Top 5 Stations by Net Revenue",
+      `<table><tr><th>#</th><th>Station</th><th>Name</th><th>City</th><th class="num">Net Revenue</th><th class="num">Litres Sold</th></tr>` +
+      top.map(([id, s], i) => `<tr><td>${i + 1}</td><td>${id}</td><td>${station[id].name}</td><td>${station[id].city}</td><td class="num">${inr(s.rev)}</td><td class="num">${n2(s.litres)}</td></tr>`).join("") +
+      `</table>`) +
+    card("span4", "Net Revenue by Payment Method", bars(byPay)) +
+    `<footer><span>Model release: <b>${M.release}</b></span><span>Last refresh: ${M.refreshed_at}</span><span>Rows in model: ${n0(M.fact.length)}</span><span>Rows in current filter: ${n0(rows.length)}</span></footer>`;
+}
+
+["fMonth", "fRegion", "fCat"].forEach(id => document.getElementById(id).addEventListener("change", render));
+document.getElementById("reset").onclick = () => { ["fMonth", "fRegion", "fCat"].forEach(id => document.getElementById(id).value = "__all"); render(); };
+document.getElementById("export").onclick = () => {
+  const rows = rowsFor(filters());
+  const csv = [M.fact_cols.join(",")].concat(rows.map(r => r.map(v => v == null ? "" : v).join(","))).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "dashboard_export.csv";
+  a.click();
+};
+render();
+</script>
+</body>
+</html>

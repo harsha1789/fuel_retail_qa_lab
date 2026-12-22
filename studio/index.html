@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recon Studio · Learn data reconciliation by doing it</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#fff; --ink:#14202f; --ink2:#465468; --muted:#7b8798; --line:#e2e7ee; --line2:#eef1f5;
+  --accent:#0f6b70; --accent-soft:#e7f3f3; --accent-ink:#0b5256;
+  --bad:#b42318; --bad-bg:#fef3f2; --bad-line:#fecdca;
+  --good:#067647; --good-bg:#ecfdf3; --good-line:#abefc6;
+  --warn:#a15c07; --warn-bg:#fffaeb; --warn-line:#fedf89;
+  --info:#1849a9; --info-bg:#eff4ff; --info-line:#c7d7fe;
+  --code-bg:#101b2c; --code-ink:#dbe4f0;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.55 -apple-system,"Segoe UI",system-ui,Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+code{font-family:var(--mono);font-size:.86em;background:var(--line2);padding:1px 5px;border-radius:4px;color:#24344d}
+button{font:inherit;cursor:pointer}
+a{color:var(--accent)}
+ul{margin:6px 0 0;padding-left:20px}
+
+/* ---------- top bar ---------- */
+.top{background:#101b2c;color:#fff;display:flex;align-items:center;gap:16px;padding:0 18px;height:56px;flex:none}
+.brand{font-weight:700;font-size:16px;white-space:nowrap;cursor:pointer}
+.brand span{font-weight:400;color:#8ea0b8;font-size:12px;margin-left:8px}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav button{background:none;border:0;color:#a9b7cc;padding:17px 11px 15px;border-bottom:2px solid transparent;white-space:nowrap;font-size:13px}
+.nav button:hover{color:#fff}
+.nav button.on{color:#fff;border-bottom-color:#5fd0c9}
+.nav .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:#24344d;color:#cfe0f5;font-size:11px;line-height:18px;text-align:center;margin-right:6px}
+.nav button.on .n{background:#5fd0c9;color:#101b2c}
+.rel{display:flex;align-items:center;gap:8px;font-size:12px;color:#93a4bd;white-space:nowrap;flex:none}
+.seg{display:flex;background:#1d2b42;border-radius:7px;padding:2px}
+.seg button{border:0;background:none;color:#b9c6d8;padding:4px 10px;border-radius:5px;font-size:12px}
+.seg button.on{background:#fff;color:#101b2c;font-weight:600}
+.gbtn{background:#1d2b42;border:0;color:#dbe4f0;border-radius:7px;padding:6px 12px;font-size:12px;flex:none}
+.gbtn:hover{background:#2a3b57}
+.main{flex:1;display:flex;min-height:0}
+#side{width:236px;flex:none;background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:10px 10px 24px}
+.sgrp{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 10px 6px}
+.sitem{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;color:var(--ink2);font-size:13.5px;line-height:1.3}
+.sitem:hover{background:#f2f5f8;color:var(--ink)}
+.sitem.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.sitem .n{flex:none;width:20px;height:20px;border-radius:50%;background:#eef1f5;color:var(--ink2);font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.sitem.on .n{background:var(--accent);color:#fff}
+.sitem .ic{flex:none;width:20px;text-align:center;font-size:13px}
+#view{flex:1;min-height:0;min-width:0;overflow:auto}
+abbr[data-tip]{text-decoration:none;border-bottom:1.5px dotted #8fa3bd;cursor:help}
+.vtip{position:fixed;z-index:50;display:none;max-width:340px;background:#101b2c;color:#e8eef6;border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.2);pointer-events:none}
+.vtip b{color:#fff}
+.vtip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+/* guides */
+.guide{max-width:1180px;margin:0 auto;padding:30px 28px 70px}
+.guide h1{font-size:30px;line-height:1.2;margin:4px 0 10px;letter-spacing:-.3px}
+.gintro{font-size:15.5px;color:var(--ink2);max-width:900px;margin:0}
+.gintro .note{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.gsec{margin-top:36px}
+.gsec>h2{font-size:20px;margin:0 0 12px;letter-spacing:-.2px}
+.gsec>p{color:var(--ink2);margin:-4px 0 12px;max-width:900px}
+.gtable{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+.gtable table{font-size:13.5px}
+.gtable th{white-space:normal;background:#f7f9fb}
+.gtable td{white-space:normal;max-width:none;vertical-align:top;padding:10px 12px;color:var(--ink2);line-height:1.45}
+.gtable td:first-child{color:var(--ink);font-weight:600}
+.gtable tr:last-child td{border-bottom:0}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.gcard b{display:block;margin-bottom:4px}
+.gcard span{font-size:13.5px;color:var(--ink2)}
+.gflow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.gflow .fb{flex:1;min-width:170px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.gflow .fb b{display:block;font-size:14px;font-family:var(--mono);font-weight:600;margin-bottom:4px}
+.gflow .fb.txt b{font-family:inherit}
+.gflow .fb span{font-size:13px;color:var(--ink2)}
+.gflow .fb.bronze{border-top:4px solid #b87333}.gflow .fb.silver{border-top:4px solid #9aa5b4}.gflow .fb.gold{border-top:4px solid #d4a017}
+.gflow .fa{align-self:center;color:#b5bfcc;font-size:18px}
+ul.check{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+ul.check li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 36px;position:relative;font-size:13.5px;color:var(--ink2)}
+ul.check li::before{content:"✓";position:absolute;left:13px;top:9px;color:var(--accent);font-weight:800}
+.gsql{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.gsql .card{overflow:hidden}
+pre.code.dim{background:#2a3446;color:#aab6c8;font-size:12px;border-bottom:1px solid #3a4558}
+.chart{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.chart .ch{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line2)}
+.chart .ch b{font-size:16.5px}
+.chart .ch .num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;align-self:center}
+.chart .ch small{color:var(--muted)}
+.chart .cb{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0}
+.chart .cv{padding:14px 18px;border-right:1px solid var(--line2);min-height:200px}
+.chart .ct{padding:14px 18px;font-size:13.5px;color:var(--ink2)}
+.chart .ct h4{margin:10px 0 3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.chart .ct h4:first-child{margin-top:0}
+.chart .ct h4.u{color:var(--good)}.chart .ct h4.a{color:var(--bad)}.chart .ct h4.p{color:var(--info)}.chart .ct h4.t{color:var(--warn)}
+.chart .ct ul{margin:0;padding-left:18px}
+.chart .ct p{margin:0}
+.cnote{margin-top:10px;font-size:13.5px;background:var(--accent-soft);border:1px solid #c3e1e0;border-radius:8px;padding:8px 11px;color:var(--accent-ink)}
+.chart details.fold{border-top:1px solid var(--line2)}
+svg.viz{width:100%;height:auto;display:block;overflow:visible}
+.vt{font-size:11px;fill:#6b778a;font-family:inherit}
+.vt.vb{fill:#2a3648;font-weight:600}
+.vt.vl{fill:#2a3648;font-size:12px}
+.vc1{font-size:22px;font-weight:700;fill:#14202f}
+.vg{stroke:#eef1f5;stroke-width:1}.vg.v0{stroke:#c9d1dc}
+.vconn{stroke:#9aa5b4;stroke-width:1;stroke-dasharray:3 3}
+.hov{fill:transparent}.hov:hover{fill:rgba(16,27,44,.06)}
+[data-tip]:not(abbr):hover{opacity:.85}
+.vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin:0 0 6px}
+.vlegend i,.vlist i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.vrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.vrow svg.viz{width:auto;max-width:300px;flex:none}
+.vlist{flex:1;min-width:200px;font-size:13px}
+.vlist div{display:flex;align-items:center;padding:3px 0;border-bottom:1px solid var(--line2)}
+.vlist div span{flex:1}.vlist div.sub{padding-left:14px;font-size:12.5px;color:var(--ink2)}
+.vlist small{color:var(--muted)}
+.vcap{font-size:12px;font-weight:600;color:var(--ink2);margin:4px 0 2px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .kl{font-size:12px;color:var(--muted)}
+.kpi .kv{font-size:26px;font-weight:700;letter-spacing:-.4px;margin:2px 0}
+.kpi .kd{font-size:12.5px;font-weight:600}.kpi .kd.up{color:var(--good)}.kpi .kd.down{color:var(--bad)}.kpi .kd span{color:var(--muted);font-weight:400}
+.gsearch{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;margin:12px 0 4px}
+.tgrp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 0 2px}
+.term .full{color:var(--accent-ink);font-weight:600}
+
+/* ---------- home ---------- */
+.home{max-width:1120px;margin:0 auto;padding:36px 24px 60px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}
+.hero h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.4px}
+.hero p{font-size:16.5px;color:var(--ink2);margin:0 0 12px}
+.analogy{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.analogy .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);font-weight:700;margin-bottom:6px}
+.analogy p{font-size:14.5px;color:var(--ink2);margin:0}
+.invoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.invoice div{border:1px dashed #c8d2de;border-radius:9px;padding:10px 12px;font-size:13px;color:var(--ink2)}
+.invoice b{display:block;color:var(--ink);font-size:13.5px}
+.cta{display:inline-block;margin-top:6px;background:var(--accent);color:#fff;border:0;border-radius:9px;padding:11px 18px;font-weight:600}
+.cta:hover{background:var(--accent-ink)}
+section.block{margin-top:44px}
+section.block h2{font-size:22px;margin:0 0 4px;letter-spacing:-.2px}
+section.block .sub{color:var(--ink2);margin:0 0 18px}
+.steps6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;counter-reset:s}
+.s6{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 14px 16px;position:relative}
+.s6 .num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.s6 b{display:block;font-size:14px;margin-bottom:4px}
+.s6 span{font-size:13px;color:var(--ink2)}
+.wrong4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.w4{background:#fff;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;padding:14px 16px}
+.w4 b{font-size:15px}
+.w4 span{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
+.flowline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.types{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.trow{display:grid;grid-template-columns:30px 1.25fr 1.6fr 1.5fr 110px;gap:14px;align-items:center;padding:13px 18px;border-top:1px solid var(--line2)}
+.trow:first-child{border-top:0}
+.trow.head{background:#f7f9fb;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 18px}
+.trow .i{color:var(--muted);font-size:13px}
+.trow .nm{font-weight:650;font-size:14px}
+.trow .pl{font-size:13.5px;color:var(--ink2)}
+.trow .ex{font-size:13px;color:var(--ink2);font-style:italic}
+.try{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.try:hover{background:var(--accent);color:#fff}
+.realworld{margin-top:12px;font-size:13.5px;color:var(--ink2);background:#fff;border:1px dashed #c8d2de;border-radius:10px;padding:12px 16px}
+.scen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:.15s}
+.sc:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,27,44,.07);transform:translateY(-1px)}
+.sc .k{font-size:11.5px;color:var(--accent-ink);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sc h3{margin:0;font-size:17px;line-height:1.3}
+.sc p{margin:0;font-size:13.5px;color:var(--ink2);flex:1}
+.sc .go{font-size:13px;color:var(--accent);font-weight:600}
+.howuse{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.hu{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;color:var(--ink2)}
+.hu .num{font-weight:700;color:var(--accent);margin-right:6px}
+
+/* ---------- lesson ---------- */
+.lesson{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;padding:16px;height:100%}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;padding-right:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px 18px}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.story h2{margin:3px 0 6px;font-size:18px}
+.story p{margin:0;color:var(--ink2);font-size:14px}
+.pipe{display:flex;align-items:stretch;gap:6px;margin-top:12px;flex-wrap:wrap}
+.pnode{border:1px solid var(--line);background:#fafbfc;border-radius:8px;padding:5px 10px;color:var(--muted);transition:.2s}
+.pnode b{display:block;font-size:12.5px;color:var(--ink2)}
+.pnode small{font-size:11px}
+.pnode.on{border-color:var(--accent);background:var(--accent-soft)}
+.pnode.on b,.pnode.on small{color:var(--accent-ink)}
+.parrow{align-self:center;color:#b5bfcc}
+
+.answer{border-radius:12px;border:1px solid;padding:16px 18px}
+.answer .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;margin-bottom:4px}
+.answer .hd{font-size:17.5px;font-weight:700;line-height:1.35;margin-bottom:4px}
+.answer .bd{font-size:14px;color:var(--ink2)}
+.answer.bad{background:var(--bad-bg);border-color:var(--bad-line)} .answer.bad .lbl{color:var(--bad)}
+.answer.good{background:var(--good-bg);border-color:var(--good-line)} .answer.good .lbl{color:var(--good)}
+.answer.warn{background:var(--warn-bg);border-color:var(--warn-line)} .answer.warn .lbl{color:var(--warn)}
+.answer.info{background:var(--info-bg);border-color:var(--info-line)} .answer.info .lbl{color:var(--info)}
+.answer.wait{background:#fff;border-color:var(--line);color:var(--muted)}
+
+.evh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+.evh .meta{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;padding:8px 18px 0}
+.tabs button{border:1px solid var(--line);background:#fafbfc;border-radius:6px 6px 0 0;padding:4px 10px;font-size:12px}
+.tabs button.on{background:#fff;font-weight:600}
+.tablewrap{overflow:auto;max-height:430px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th{position:sticky;top:0;background:#f7f9fb;color:var(--ink2);font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:7px 12px;border-bottom:1px solid var(--line2);white-space:nowrap;font-variant-numeric:tabular-nums;max-width:460px;overflow:hidden;text-overflow:ellipsis}
+td.num,th.num{text-align:right}
+td.hl{background:var(--bad-bg)!important;color:var(--bad);font-weight:650}
+.null{color:#a0a9b8;font-style:italic;font-size:11px}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.foot{padding:8px 18px 12px;font-size:12px;color:var(--muted)}
+.foot i{display:inline-block;width:10px;height:10px;background:var(--bad-bg);border:1px solid var(--bad-line);border-radius:2px;margin-right:5px;vertical-align:-1px}
+.err{margin:16px 18px;padding:12px 14px;background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad);border-radius:8px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.qnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:11.5px;padding:0}
+.dots button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dots button.done{border-color:var(--accent);color:var(--accent)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;color:var(--ink2)}
+.btn:hover{border-color:#c4cdd9;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.qtitle{font-size:22px;line-height:1.28;margin:8px 0 10px;letter-spacing:-.2px}
+.why{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 12px;font-size:14px}
+.why b{color:var(--warn);white-space:nowrap}
+.plain{margin-top:10px;display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border:1px solid #c3e1e0;border-radius:10px;padding:10px 12px;font-size:14px}
+.plain b.l{color:var(--accent-ink);white-space:nowrap}
+
+.qhead{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--line)}
+.qhead .acts{display:flex;gap:6px;align-items:center}
+.kbd{font-size:11px;color:var(--muted)}
+details.fold{border-top:1px solid var(--line)}
+details.fold>summary{padding:10px 16px;font-size:13px;color:var(--ink2);cursor:pointer;list-style:none;font-weight:600}
+details.fold>summary::before{content:"▸ ";color:var(--muted)}
+details.fold[open]>summary::before{content:"▾ "}
+details.fold>summary span{font-weight:400;color:var(--muted)}
+details.prep{border-bottom:1px solid var(--line)}
+details.prep summary{padding:9px 16px;font-size:12.5px;color:var(--ink2);cursor:pointer;list-style:none}
+details.prep summary::before{content:"▸ ";color:var(--muted)}
+details.prep[open] summary::before{content:"▾ "}
+pre.code,textarea.code{margin:0;background:var(--code-bg);color:var(--code-ink);font:12.5px/1.6 var(--mono);padding:14px 16px;overflow:auto;white-space:pre}
+pre.code{max-height:400px}
+pre.code.prep{background:#17243a;max-height:240px;font-size:12px}
+textarea.code{width:100%;min-height:280px;border:0;resize:vertical;outline:none;display:block}
+.codewrap{overflow:hidden}
+.c-kw{color:#7cc7ff;font-weight:600}.c-fn{color:#f5c26b}.c-str{color:#a6e3a1}.c-num{color:#f7a59b}.c-com{color:#8b9ab0;font-style:italic}.c-tbl{color:#e3b7ff}
+.edited{font-size:11px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:1px 8px}
+.howlist{padding:0 16px 14px}
+.howlist ol{margin:0;padding-left:20px;font-size:13.5px;color:var(--ink2)}
+.howlist li{margin-bottom:6px}
+.tip{margin:10px 16px 16px;padding:10px 12px;border-left:3px solid var(--accent);background:#f7fafb;border-radius:0 8px 8px 0;font-size:13.5px;color:var(--ink2)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:18px}
+.fbox{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fafbfc;font-weight:600;font-size:13px;min-width:140px}
+.fbox small{font-weight:400;color:var(--muted)}
+.fbox.hl{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.farrow{color:#b5bfcc}
+
+.banner{margin:16px 16px 0;padding:12px 16px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:460px;max-width:92vw;background:#fff;box-shadow:-10px 0 40px rgba(16,27,44,.18);transform:translateX(105%);transition:.25s;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer .body{overflow:auto;padding:6px 18px 18px}
+.term{padding:10px 0;border-bottom:1px solid var(--line2)}
+.term b{display:block;font-size:14px}
+.term span{font-size:13.5px;color:var(--ink2)}
+.scrim{position:fixed;inset:0;background:rgba(16,27,44,.25);opacity:0;pointer-events:none;transition:.2s;z-index:19}
+.scrim.open{opacity:1;pointer-events:auto}
+@media (max-width:1100px){.gsql,.chart .cb{grid-template-columns:1fr}.chart .cv{border-right:0}.kpis{grid-template-columns:1fr}#side{width:190px}.lesson{grid-template-columns:1fr;height:auto}.col{overflow:visible}.hero,.scen-grid{grid-template-columns:1fr}.steps6{grid-template-columns:repeat(2,1fr)}.wrong4,.howuse{grid-template-columns:repeat(2,1fr)}.trow{grid-template-columns:1fr}.trow.head{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand" id="brand">Recon Studio<span>learn data reconciliation by doing it</span></div>
+  <div style="flex:1"></div>
+  <div class="rel" id="relBox"><span id="relLabel">Version</span><div class="seg" id="relSeg"><button data-r="1.0">1.0</button><button data-r="1.1">1.1</button></div></div>
+  <button class="gbtn" id="gOpen">Glossary</button>
+</div>
+<div id="bannerHost"></div>
+<div class="main"><aside id="side"></aside><div id="view"></div></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <header><b>Glossary: acronyms &amp; terms</b><button class="btn" id="gClose">Close</button></header>
+  <div class="body" id="gBody"></div>
+</aside>
+
+<script src="terms.js"></script>
+<script src="charts.js"></script>
+<script src="lessons.js"></script>
+<script src="guides.js"></script>
+<script>
+const M = window.MODULES, I = window.INTRO;
+const GD = window.GUIDES;
+const state = { m: -1, g: -1, s: 0, release: "1.0", edited: {}, editing: false, done: new Set(), status: {}, tab: 0 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function openDashboard() { window.open("/dashboard/index.html", "_blank"); }
+
+/* ---------- SQL colouring ---------- */
+const KW = new Set(("select from where group by order having join left right full outer inner cross on as and or not in is null union all with case when then else end distinct limit " +
+  "create temp table if exists index insert into values drop view over partition asc desc like between exists declare begin procedure alter cursor for open fetch next while close deallocate exec set throw iif using").split(" "));
+const FN = new Set("count sum min max avg round cast coalesce substr length trim upper lower printf hash32 md5 abs sqrt row_number replace group_concat date sp_executesql".split(" "));
+function hl(sql) {
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w.]*)|([\s\S])/g; let out = "", m;
+  while ((m = re.exec(sql))) {
+    if (m[1]) out += `<span class="c-com">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="c-str">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="c-num">${m[3]}</span>`;
+    else if (m[4]) { const w = m[4], lw = w.toLowerCase();
+      out += KW.has(lw) ? `<span class="c-kw">${w}</span>` : FN.has(lw) ? `<span class="c-fn">${w}</span>` :
+        /^(stg_|fact_|dim_|etl_|src_|tgt_|r10\.|r11\.|s_sus|t_sus|bad_)/.test(lw) ? `<span class="c-tbl">${w}</span>` : esc(w); }
+    else out += esc(m[5]);
+  }
+  return out;
+}
+
+/* ---------- top bar ---------- */
+const mod = () => M[state.m], step = () => mod().steps[state.s], key = () => `${mod().id}-${state.s}`;
+const relFor = () => mod().fixedRelease || state.release;
+const GICON = { charts: "📊", cte: "🧩", cost: "💰", powerbi: "📈", medallion: "🥇" };
+function renderNav() {
+  const home = state.m < 0 && state.g < 0;
+  $("side").innerHTML = `<button class="sitem ${home ? "on" : ""}" data-k="h"><span class="ic">🏠</span>Start here</button>
+    <div class="sgrp">Hands-on scenarios</div>` +
+    M.map((m, i) => `<button class="sitem ${i === state.m ? "on" : ""}" data-k="m${i}"><span class="n">${i + 1}</span>${esc(m.title)}</button>`).join("") +
+    `<div class="sgrp">Guides</div>` +
+    GD.map((g, i) => `<button class="sitem ${i === state.g ? "on" : ""}" data-k="g${i}"><span class="ic">${GICON[g.id] || "•"}</span>${esc(g.short)}</button>`).join("");
+  $("side").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k; k === "h" ? goHome() : k[0] === "m" ? go(+k.slice(1), 0) : goGuide(+k.slice(1)); });
+  const guideDw = state.g >= 0 && GD[state.g].db === "dw";
+  const show = guideDw || (state.m >= 0 && mod().db === "dw" && !mod().fixedRelease);
+  $("relSeg").style.display = show ? "" : "none";
+  $("relLabel").textContent = guideDw ? "Data from loading-job version" : state.m < 0 ? "" : mod().db === "big" ? "1.2M-row dataset" : mod().fixedRelease ? "Compares 1.0 vs 1.1" : "Loading-job version";
+  $("relSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === state.release));
+}
+
+/* ---------- home ---------- */
+function goHome() {
+  state.m = -1; state.g = -1; history.replaceState(null, "", location.pathname); renderNav();
+  $("view").innerHTML = `<div class="home">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">A hands-on guide for testers</div>
+        <h1>How data reconciliation works</h1>
+        <p>${I.what}</p>
+        <p>${I.story}</p>
+        <button class="cta" onclick="go(0,0)">Start the first scenario →</button>
+      </div>
+      <div class="analogy">
+        <div class="lbl">In everyday terms</div>
+        <p>${I.analogy}</p>
+        <div class="invoice"><div><b>Invoice (source)</b>100 items · ₹50,000</div><div><b>Delivery (target)</b>98 items · ₹49,200 → which 2? why?</div></div>
+      </div>
+    </div>
+
+    <section class="block">
+      <h2>The process in 6 steps</h2><p class="sub">Every reconciliation follows the same path, from a bank statement to a 1-billion-row migration.</p>
+      <div class="steps6">${I.process.map((p, i) => `<div class="s6"><div class="num">${i + 1}</div><b>${p[0]}</b><span>${p[1]}</span></div>`).join("")}</div>
+    </section>
+
+    <section class="block">
+      <h2>What can go wrong</h2><p class="sub">Every check you'll learn is looking for one of these four problems.</p>
+      <div class="wrong4">${I.wrongs.map(w => `<div class="w4"><b>${w[0]}</b><span>${w[1]}</span></div>`).join("")}</div>
+      <div class="flowline">${M[0].pipeline.map((p, i) => `${i ? '<span class="parrow">→</span>' : ""}<div class="pnode"><b>${p.label}</b><small>${p.sub}</small></div>`).join("")}</div>
+    </section>
+
+    <section class="block">
+      <h2>Types of data reconciliation</h2><p class="sub">The techniques testers use, what each one catches, and where to try it hands-on.</p>
+      <div class="types">
+        <div class="trow head"><div>#</div><div>Type</div><div>What it means</div><div>Example in this lab</div><div></div></div>
+        ${I.types.map((t, i) => `<div class="trow"><div class="i">${i + 1}</div><div class="nm">${t.name}</div><div class="pl">${t.plain}</div><div class="ex">${t.example}</div>
+          <div><button class="try" onclick="go(${M.findIndex(m => m.id === t.go[0])},${t.go[1] - 1})">Try it →</button></div></div>`).join("")}
+      </div>
+      <div class="realworld">${I.realWorld}</div>
+    </section>
+
+    <section class="block">
+      <h2>Hands-on scenarios</h2><p class="sub">Six short stories. Each one is a set of questions answered with real queries on real data.</p>
+      <div class="scen-grid">${M.map((m, i) => `<div class="sc" onclick="go(${i},0)"><div class="k">Scenario ${i + 1} · ${m.steps.length} questions</div><h3>${m.title}</h3><p>${m.learn}</p><div class="go">Start →</div></div>`).join("")}</div>
+    </section>
+
+    <section class="block">
+      <h2>Guides</h2><p class="sub">Short reference pages, with live examples you can run.</p>
+      <div class="scen-grid">${GD.map((g, i) => `<div class="sc" onclick="goGuide(${i})"><div class="k">${GICON[g.id] || ""} Guide</div><h3>${esc(g.title)}</h3><p>${g.intro.replace(/<[^>]+>/g, "").split(". ")[0]}.</p><div class="go">Open →</div></div>`).join("")}</div>
+    </section>
+
+    <section class="block">
+      <h2>How to use each screen</h2><p class="sub">You don't need to know SQL to follow along.</p>
+      <div class="howuse">${I.how.map((h, i) => `<div class="hu"><span class="num">${i + 1}</span>${h}</div>`).join("")}</div>
+    </section>
+  </div>`;
+  $("view").scrollTop = 0;
+  $("view").querySelectorAll(".hero, .block").forEach(annotate);
+}
+
+/* ---------- lesson ---------- */
+function currentSql() { return state.edited[key()] ?? step().sql; }
+function lessonShell() {
+  $("view").innerHTML = `<div class="lesson">
+    <section class="col"><div class="card pad story" id="story"></div><div id="answer"></div><div class="card" id="evidence"></div></section>
+    <section class="col"><div class="card pad" id="question"></div><div class="card" id="query"></div></section></div>`;
+}
+function renderStory() {
+  const m = mod(), st = step();
+  $("story").innerHTML = `<div class="eyebrow">Scenario ${state.m + 1} of ${M.length}</div><h2>${esc(m.title)}</h2><p>${m.story}</p>
+    <div class="pipe">${m.pipeline.map((p, i) => `${i ? '<span class="parrow">→</span>' : ""}<div class="pnode ${st.focus?.includes(p.id) ? "on" : ""}"><b>${p.label}</b><small>${p.sub}</small></div>`).join("")}</div>`;
+}
+function renderQuestion() {
+  const m = mod(), st = step(), lastStep = state.s === m.steps.length - 1;
+  $("question").innerHTML = `<div class="qnav">
+      <div class="dots">${m.steps.map((s, i) => `<button class="${i === state.s ? "on" : state.done.has(`${m.id}-${i}`) ? "done" : ""}" data-i="${i}" title="${esc(s.title)}">${i + 1}</button>`).join("")}</div>
+      <div style="display:flex;gap:6px"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">${lastStep ? (state.m === M.length - 1 ? "Finish ✓" : "Next scenario →") : "Next question →"}</button></div>
+    </div>
+    <div class="eyebrow" style="margin-top:14px">Question ${state.s + 1} of ${m.steps.length}</div>
+    <h3 class="qtitle">${esc(st.title)}</h3>
+    <div class="why"><b>Why it matters</b><span>${st.why}</span></div>
+    <div class="plain"><b class="l">How we check</b><span>${st.plain}</span></div>`;
+  $("question").querySelectorAll(".dots button").forEach(b => b.onclick = () => go(state.m, +b.dataset.i));
+  $("prev").onclick = () => state.s > 0 ? go(state.m, state.s - 1) : state.m > 0 ? go(state.m - 1, M[state.m - 1].steps.length - 1) : goHome();
+  $("next").onclick = () => !lastStep ? go(state.m, state.s + 1) : state.m < M.length - 1 ? go(state.m + 1, 0) : goHome();
+}
+function renderQuery() {
+  const st = step(), isEdited = state.edited[key()] != null && state.edited[key()] !== st.sql, runnable = st.type !== "code";
+  const label = st.type === "dq" ? "The rules (2 of 14 shown)" : st.type === "code" ? "SQL Server version (for reference)" : "The SQL query";
+  $("query").innerHTML = `<div class="qhead"><b>${label}</b><div class="acts">
+      ${isEdited ? '<span class="edited">your version</span><button class="btn" id="reset">Reset</button>' : ""}
+      ${runnable && st.type !== "dq" ? `<button class="btn" id="edit">${state.editing ? "Done" : "Edit"}</button>` : ""}
+      ${runnable ? '<span class="kbd">⌘/Ctrl+Enter</span><button class="btn primary" id="run">▶ Run</button>' : ""}</div></div>
+    ${st.setup ? `<details class="prep"><summary>Preparation step (runs first, click to view)</summary><pre class="code prep">${hl(st.setup)}</pre></details>` : ""}
+    <div class="codewrap">${state.editing ? `<textarea class="code" id="ed" spellcheck="false">${esc(currentSql())}</textarea>` : `<pre class="code">${hl(currentSql())}</pre>`}</div>
+    <details class="fold"><summary>Explain this SQL, line by line <span>(optional)</span></summary>
+      <div class="howlist"><ol>${st.how.map(h => `<li>${h}</li>`).join("")}</ol></div></details>
+    <div class="tip"><b>What to look at:</b> ${st.tip}</div>`;
+  if ($("run")) $("run").onclick = run;
+  if ($("edit")) $("edit").onclick = () => { if (state.editing) state.edited[key()] = $("ed").value; state.editing = !state.editing; renderQuery(); if (state.editing) $("ed").focus(); };
+  if ($("reset")) $("reset").onclick = () => { delete state.edited[key()]; state.editing = false; renderQuery(); run(); };
+  if ($("ed")) $("ed").oninput = e => state.edited[key()] = e.target.value;
+}
+
+function fmtCell(v, col) {
+  if (v === null || v === undefined) return '<span class="null">empty</span>';
+  if (typeof v === "number") {
+    if (/(_id|^rank$|fingerprint|checksum|^h$)/i.test(col) && Number.isInteger(v)) return String(v);
+    return v.toLocaleString("en-IN", Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return esc(v);
+}
+function isHl(rules, cols, row, ci) {
+  const c = cols[ci], v = row[ci];
+  return (rules || []).some(r => {
+    if (r.col !== c) return false;
+    switch (r.when) {
+      case "nonzero": return v !== null && !isNaN(Number(v)) && Number(v) !== 0;
+      case "gt": return Number(v) > r.value;
+      case "eq": return v === r.value;
+      case "ne": return v !== r.value;
+      case "in": return r.value.includes(v);
+      case "notin": return !r.value.includes(v);
+      case "notnull": return v !== null && v !== "";
+      case "ne_col": return v !== row[cols.indexOf(r.value)];
+    }
+    return false;
+  });
+}
+function answerBox(x) {
+  if (!x) return "";
+  const lbl = { bad: "Answer: problem found", good: "Answer: all good", warn: "Answer: be careful", info: "Answer" }[x.tone] || "Answer";
+  return `<div class="answer ${x.tone}"><div class="lbl">${lbl}</div><div class="hd">${x.headline}</div>${x.html ? `<div class="bd">${x.html}</div>` : ""}</div>`;
+}
+function renderResult(p) {
+  const st = step();
+  if (st.type === "code") {
+    $("answer").innerHTML = answerBox(st.insight([], {}));
+    $("evidence").innerHTML = `<div class="evh"><b>Where it fits in the nightly flow</b></div>${st.static}`; return;
+  }
+  if (!p || p.loading) {
+    $("answer").innerHTML = `<div class="answer wait"><span class="spinner"></span>${st.setup ? "Working… the first run fingerprints 1.2 million rows (a few seconds)." : "Running the check…"}</div>`;
+    $("evidence").innerHTML = `<div class="evh"><b>Evidence</b></div><div class="empty">…</div>`; return;
+  }
+  if (p.error) {
+    $("answer").innerHTML = `<div class="answer bad"><div class="lbl">Couldn't run</div><div class="bd">${p.missing ? "This scenario needs data that hasn't been built yet. Use the button in the yellow bar at the top." : "The query has an error (shown below). If you edited it, press Reset."}</div></div>`;
+    $("evidence").innerHTML = `<div class="evh"><b>Evidence</b></div><div class="err">${esc(p.error)}</div>`; return;
+  }
+  const res = p.results;
+  if (!res.length) { $("evidence").innerHTML = `<div class="empty">The query ran but returned no table.</div>`; $("answer").innerHTML = ""; return; }
+  const own = state.edited[key()] != null && state.edited[key()] !== st.sql;
+  let ans;
+  if (own) ans = { tone: "info", headline: "You're running your own version of the query.", html: "The automatic answer only applies to the lesson's query. Press <b>Reset</b> to go back." };
+  else { try { ans = st.insight(res, { release: relFor(), ms: p.ms }); } catch (e) { ans = null; } }
+  $("answer").innerHTML = answerBox(ans); annotate($("answer"));
+  const ti = Math.min(state.tab, res.length - 1), r = res[ti];
+  const numCols = r.columns.map((_, ci) => r.rows.length && r.rows.every(row => row[ci] === null || typeof row[ci] === "number"));
+  let anyHl = false;
+  const body = r.rows.map(row => `<tr>${row.map((v, ci) => { const h = isHl(st.highlight, r.columns, row, ci); anyHl ||= h;
+    return `<td class="${numCols[ci] ? "num" : ""} ${h ? "hl" : ""}" title="${v === null ? "empty" : esc(v)}">${fmtCell(v, r.columns[ci])}</td>`; }).join("")}</tr>`).join("");
+  $("evidence").innerHTML = `<div class="evh"><b>Evidence: the query result</b><span class="meta">${r.rows.length}${r.truncated ? "+" : ""} row${r.rows.length === 1 ? "" : "s"} · ${p.ms < 1000 ? p.ms + " ms" : (p.ms / 1000).toFixed(1) + " s"}</span></div>
+    ${res.length > 1 ? `<div class="tabs">${res.map((_, i) => `<button class="${i === ti ? "on" : ""}" data-i="${i}">Result ${i + 1}</button>`).join("")}</div>` : ""}
+    ${r.rows.length ? `<div class="tablewrap"><table><thead><tr>${r.columns.map((c, ci) => `<th class="${numCols[ci] ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`
+      : `<div class="empty">No rows. For a "find the problems" query, that's a pass.</div>`}
+    <div class="foot">${anyHl ? "<i></i>red = needs attention · " : ""}${r.truncated ? "first 500 rows shown" : ""}</div>`;
+  $("evidence").querySelectorAll(".tabs button").forEach(b => b.onclick = () => { state.tab = +b.dataset.i; renderResult(p); });
+}
+
+/* ---------- acronym / term hover meanings ---------- */
+const TIPS = window.TERMS.filter(t => t.tip).map(t => ({ t, re: new RegExp(`(^|[^\\w-])(${t.re || t.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, t.re ? "i" : "") }));
+function annotate(root) {
+  if (!root) return;
+  const seen = new Set(), nodes = [];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest("code,pre,textarea,svg,abbr,button,.tablewrap,.vtip,.null,h1,.qtitle,.qhead,.evh") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  while (w.nextNode()) nodes.push(w.currentNode);
+  const go1 = node => {
+    for (const x of TIPS) {
+      if (seen.has(x.t.t)) continue;
+      const m = x.re.exec(node.nodeValue); if (!m) continue;
+      seen.add(x.t.t);
+      const mid = node.splitText(m.index + m[1].length), rest = mid.splitText(m[2].length);
+      const ab = document.createElement("abbr"); ab.textContent = mid.nodeValue;
+      ab.setAttribute("data-tip", `<b>${esc(x.t.t)}</b>${x.t.full ? " = " + esc(x.t.full) : ""}<div>${esc(x.t.d)}</div>`);
+      mid.replaceWith(ab); go1(node); go1(rest); return;
+    }
+  };
+  nodes.forEach(go1);
+}
+
+/* ---------- guides ---------- */
+function tableHtml(r, rules) {
+  if (!r.rows.length) return `<div class="empty">No rows. For a "find the problems" query, that's a pass.</div>`;
+  const numCols = r.columns.map((_, ci) => r.rows.every(row => row[ci] === null || typeof row[ci] === "number"));
+  return `<div class="tablewrap" style="max-height:320px"><table><thead><tr>${r.columns.map((c, ci) => `<th class="${numCols[ci] ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${
+    r.rows.map(row => `<tr>${row.map((v, ci) => `<td class="${numCols[ci] ? "num" : ""} ${isHl(rules, r.columns, row, ci) ? "hl" : ""}">${fmtCell(v, r.columns[ci])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${r.truncated ? '<div class="foot">first 500 rows shown</div>' : ""}`;
+}
+function secHtml(s, si) {
+  if (s.type === "table") return `<div class="gtable"><table><thead><tr>${s.head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${s.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  if (s.type === "cards") return `<div class="gcards">${s.items.map(c => `<div class="gcard"><b>${c[0]}</b><span>${c[1]}</span></div>`).join("")}</div>`;
+  if (s.type === "checklist") return `<ul class="check">${s.items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+  if (s.type === "flow") return `<div class="gflow">${s.boxes.map((b, i) => `${i ? '<span class="fa">→</span>' : ""}<div class="fb ${b.cls || ""} ${/^[A-Z0-9🥉🥈🥇]/u.test(b.t) && !/^(WITH|SELECT)/.test(b.t) ? "txt" : ""}"><b>${esc(b.t)}</b><span>${b.s}</span></div>`).join("")}</div>`;
+  if (s.type === "sql") return `${s.html ? `<p>${s.html}</p>` : ""}<div class="gsql">
+      <div class="card"><div class="evh"><b>Result</b><span class="meta" id="gm-${si}"></span></div><div id="ga-${si}" style="padding:12px 14px 0"></div><div id="gr-${si}"><div class="empty"><span class="spinner"></span>Running…</div></div></div>
+      <div class="card"><div class="qhead"><b>SQL</b><div class="acts"><button class="btn" data-edit="${si}">Edit</button><button class="btn primary" data-run="${si}">▶ Run</button></div></div>
+        ${s.before ? `<pre class="code dim">${hl(s.before)}</pre>` : ""}<div id="gc-${si}"><pre class="code">${hl(s.sql)}</pre></div></div></div>`;
+  if (s.type === "charts") return s.items.map((c, ci) => `<div class="chart"><div class="ch"><span class="num">${ci + 1}</span><b>${esc(c.name)}</b><small>also called: ${esc(c.also)}</small></div>
+      <div class="cb"><div class="cv"><div id="cv-${si}-${ci}"><div class="empty"><span class="spinner"></span>Drawing…</div></div><div class="cnote" id="cn-${si}-${ci}" style="display:none"></div></div>
+      <div class="ct"><h4 class="u">✓ Use it when</h4><ul>${c.use.map(x => `<li>${x}</li>`).join("")}</ul>
+        <h4 class="a">✗ Avoid it when</h4><ul>${c.avoid.map(x => `<li>${x}</li>`).join("")}</ul>
+        <h4 class="p">In Power BI</h4><p>${c.pbi}</p>
+        <h4 class="t">What a tester checks</h4><ul>${c.test.map(x => `<li>${x}</li>`).join("")}</ul></div></div>
+      <details class="fold"><summary>The SQL behind this chart <span>(optional)</span></summary><pre class="code">${hl(c.sql)}</pre></details></div>`).join("");
+  return `<p>${s.html || ""}</p>`;
+}
+const gEdits = {};
+function goGuide(i) {
+  state.g = i; state.m = -1; location.hash = "G-" + GD[i].id; renderNav();
+  const g = GD[i];
+  $("view").innerHTML = `<div class="guide"><div class="eyebrow">${GICON[g.id] || ""} Guide</div><h1>${esc(g.title)}</h1><p class="gintro">${g.intro}</p>` +
+    g.sections.map((s, si) => `<section class="gsec">${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${secHtml(s, si)}</section>`).join("") + `</div>`;
+  $("view").scrollTop = 0;
+  $("view").querySelector(".gintro") && annotate($("view").querySelector(".gintro"));
+  $("view").querySelectorAll(".gsec").forEach(annotate);
+  $("view").querySelectorAll("[data-run]").forEach(b => b.onclick = () => runGuideSql(+b.dataset.run));
+  $("view").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+    const si = +b.dataset.edit, box = $("gc-" + si), ta = box.querySelector("textarea");
+    if (ta) { gEdits[`${g.id}-${si}`] = ta.value; box.innerHTML = `<pre class="code">${hl(ta.value)}</pre>`; b.textContent = "Edit"; }
+    else { box.innerHTML = `<textarea class="code" spellcheck="false">${esc(gEdits[`${g.id}-${si}`] ?? g.sections[si].sql)}</textarea>`; b.textContent = "Done"; box.querySelector("textarea").focus(); }
+  });
+  runGuide();
+}
+async function apiRun(sql) {
+  const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ db: "dw", release: state.release, setup: "", sql }) });
+  return r.json();
+}
+async function runGuideSql(si) {
+  const g = GD[state.g], s = g.sections[si], box = $("gc-" + si), ta = box && box.querySelector("textarea");
+  if (ta) gEdits[`${g.id}-${si}`] = ta.value;
+  const sql = gEdits[`${g.id}-${si}`] ?? s.sql, own = sql !== s.sql;
+  $("gr-" + si).innerHTML = `<div class="empty"><span class="spinner"></span>Running…</div>`;
+  try {
+    const j = await apiRun(sql);
+    if (j.error) { $("ga-" + si).innerHTML = ""; $("gr-" + si).innerHTML = `<div class="err">${esc(j.error)}</div>`; return; }
+    const r = j.results[j.results.length - 1];
+    $("gm-" + si).textContent = `${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${j.ms} ms · version ${state.release}`;
+    let a = null; try { a = own ? "Your own version of the query. Press Edit, then restore the text, to compare." : s.answer && s.answer(r); } catch (e) {}
+    $("ga-" + si).innerHTML = a ? `<div class="answer info" style="padding:10px 14px;margin-bottom:12px"><div class="bd" style="color:var(--ink)">${a}</div></div>` : "";
+    annotate($("ga-" + si));
+    $("gr-" + si).innerHTML = tableHtml(r, s.highlight);
+  } catch (e) { $("gr-" + si).innerHTML = `<div class="err">Can't reach the Recon Studio server. Start it with:  python3 studio/server.py</div>`; }
+}
+async function runGuide() {
+  const g = GD[state.g]; if (!g) return;
+  g.sections.forEach((s, si) => {
+    if (s.type === "sql") runGuideSql(si);
+    if (s.type === "charts") s.items.forEach(async (c, ci) => {
+      const host = $(`cv-${si}-${ci}`), note = $(`cn-${si}-${ci}`); if (!host) return;
+      host.innerHTML = `<div class="empty"><span class="spinner"></span>Drawing…</div>`;
+      try {
+        const j = await apiRun(c.sql); if (j.error) throw new Error(j.error);
+        const r = j.results[j.results.length - 1];
+        host.innerHTML = c.draw(r);
+        const n = c.note && c.note(r); if (n) { note.innerHTML = `<b>In our data (version ${state.release}):</b> ${n}`; note.style.display = ""; annotate(note); }
+      } catch (e) { host.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    });
+  });
+}
+
+let runSeq = 0;
+async function run() {
+  const st = step(); if (st.type === "code") return renderResult(null);
+  if (state.editing && $("ed")) state.edited[key()] = $("ed").value;
+  const my = ++runSeq; state.tab = 0; renderResult({ loading: true });
+  try {
+    const r = await fetch(st.type === "dq" ? "/api/dq" : "/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ db: mod().db, release: relFor(), setup: st.setup || "", sql: currentSql() }) });
+    const j = await r.json(); if (my !== runSeq) return;
+    renderResult(j);
+    if (!j.error) { state.done.add(key()); renderQuestion(); }
+  } catch (e) { if (my === runSeq) renderResult({ error: "Can't reach the Recon Studio server. Start it with:  python3 studio/server.py" }); }
+}
+function needsBuild() { const s = state.status; return mod().db === "big" ? !s.big : !(s["r1.0"] && s["r1.1"]); }
+function go(m, s) {
+  state.m = m; state.g = -1; state.s = s; state.editing = false; state.tab = 0; location.hash = `${M[m].id}-${s + 1}`;
+  renderNav(); lessonShell(); renderStory(); renderQuestion(); renderQuery();
+  annotate($("story")); annotate($("question"));
+  if (step().type === "code") return renderResult(null);
+  if (needsBuild()) return renderResult({ error: "Database not built yet.", missing: true });
+  run();
+}
+
+async function loadStatus() {
+  try { state.status = await (await fetch("/api/status")).json(); } catch (e) { state.status = {}; }
+  const s = state.status, miss = [];
+  if (!(s["r1.0"] && s["r1.1"])) miss.push(["releases", "the warehouse data"]);
+  if (!s.big) miss.push(["big", "the 1.2-million-row dataset"]);
+  $("bannerHost").innerHTML = miss.length ? `<div class="banner"><div><b>One-time setup:</b> ${miss.map(x => x[1]).join(" and ")} not built yet.</div>
+    <div>${miss.map(x => `<button class="btn primary" data-w="${x[0]}">Build ${x[1]}</button>`).join(" ")}</div></div>` : "";
+  $("bannerHost").querySelectorAll("button").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.innerHTML = '<span class="spinner"></span>Building…';
+    await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ what: b.dataset.w }) });
+    await loadStatus(); state.m >= 0 ? go(state.m, state.s) : goHome();
+  });
+}
+
+$("brand").onclick = goHome;
+$("relSeg").querySelectorAll("button").forEach(b => b.onclick = () => { state.release = b.dataset.r; renderNav(); state.g >= 0 ? runGuide() : run(); });
+function renderGlossary(q = "") {
+  const T = window.TERMS.filter(t => !q || (t.t + " " + t.full + " " + t.d).toLowerCase().includes(q.toLowerCase()));
+  const item = t => `<div class="term"><b>${esc(t.t)}${t.full ? ` <span class="full">= ${esc(t.full)}</span>` : ""}</b><span>${esc(t.d)}</span></div>`;
+  const ac = T.filter(t => /^[A-Z][A-Za-z0-9-]*$/.test(t.t) && t.t.length <= 6).sort((a, b) => a.t.localeCompare(b.t)), rest = T.filter(t => !ac.includes(t));
+  $("gList").innerHTML = (ac.length ? `<div class="tgrp">Acronyms (short forms)</div>` + ac.map(item).join("") : "") + (rest.length ? `<div class="tgrp">Terms</div>` + rest.map(item).join("") : "") || `<div class="empty">No match.</div>`;
+}
+$("gBody").innerHTML = `<input class="gsearch" id="gSearch" placeholder="Search, e.g. ETL, hash, DAX…"><div id="gList"></div>`;
+$("gSearch").oninput = e => renderGlossary(e.target.value); renderGlossary();
+const drawer = o => { $("drawer").classList.toggle("open", o); $("scrim").classList.toggle("open", o); };
+$("gOpen").onclick = () => drawer(true); $("gClose").onclick = () => drawer(false); $("scrim").onclick = () => drawer(false);
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && state.m >= 0 && state.g < 0) { e.preventDefault(); run(); return; }
+  if (state.m < 0 || ["TEXTAREA", "INPUT"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight") $("next")?.click();
+  if (e.key === "ArrowLeft") $("prev")?.click();
+});
+(async () => {
+  await loadStatus();
+  const h = location.hash.slice(1).split("-"), mi = M.findIndex(m => m.id === h[0]);
+  if (h[0] === "G") { const gi = GD.findIndex(g => g.id === h.slice(1).join("-")); if (gi >= 0) return goGuide(gi); }
+  mi >= 0 ? go(mi, Math.max(0, Math.min(M[mi].steps.length - 1, (+h[1] || 1) - 1))) : goHome();
+})();
+</script>
+</body>
+</html>

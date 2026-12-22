@@ -1,0 +1,16 @@
+# Personal notes: keep local, never commit
+/docs/05_interview_prep.md
+
+# Built by the scripts (big_recon.db is over GitHub's 100 MB limit)
+/warehouse/
+/output/
+/dashboard/data.js
+/solutions/answer_key.md
+
+# Secrets
+.env
+.env.*
+
+# OS / tooling
+__pycache__/
+.DS_Store
